@@ -1,54 +1,36 @@
-import React, { useState, useEffect } from 'react';
-import Chart from './Chart';
-import { aiSuggestVisualization } from '../services/aiService';
-import { processData } from '../utils/dataProcessor';
+import React from 'react';
+import './Dashboard.css';
 
 interface DataPoint {
-  [key: string]: any;
+  label: string;
+  value: number;
 }
 
-const Dashboard: React.FC = () => {
-  const [rawData, setRawData] = useState<string | null>(null);
-  const [processedData, setProcessedData] = useState<DataPoint[]>([]);
-  const [suggestedChartType, setSuggestedChartType] = useState<string | null>(null);
+interface DashboardProps {
+  data: DataPoint[];
+  title: string;
+}
 
-  useEffect(() => {
-    if (rawData) {
-      const parsedData = processData(rawData);
-      setProcessedData(parsedData);
-      const suggestion = aiSuggestVisualization(parsedData);
-      setSuggestedChartType(suggestion);
-    }
-  }, [rawData]);
-
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setRawData(e.target?.result as string);
-      };
-      reader.readAsText(file);
-    }
-  };
+const Dashboard: React.FC<DashboardProps> = ({ data, title }) => {
+  const maxValue = Math.max(...data.map(d => d.value));
 
   return (
     <div className="dashboard-container">
-      <h2>Upload Data</h2>
-      <input type="file" accept=".csv,.json" onChange={handleFileUpload} />
-
-      {processedData.length > 0 && (
-        <div className="data-preview">
-          <h3>Data Preview ({processedData.length} rows)</h3>
-          {suggestedChartType && (
-            <p>AI Suggestion: <strong>{suggestedChartType}</strong></p>
-          )}
-          <div className="chart-area">
-            {/* Render suggested chart or allow user to select */}
-            <Chart data={processedData} chartType={suggestedChartType || "bar"} />
+      <h2>{title}</h2>
+      <div className="bar-chart">
+        {data.map((item, index) => (
+          <div className="bar-item" key={index}>
+            <div
+              className="bar"
+              style={{
+                height: `${(item.value / maxValue) * 100}%`,
+                backgroundColor: `hsl(${index * 60}, 70%, 50%)`,
+              }}
+            ></div>
+            <span className="bar-label">{item.label} ({item.value})</span>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
     </div>
   );
 };
